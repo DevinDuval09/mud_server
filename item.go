@@ -13,8 +13,9 @@ type Item struct {
 }
 
 type Weapon struct {
-	Item               Item
-	DamageDiceType     int8
-	DamageDiceQuantity int8
+	Item
+	Attribute          string
+	DamageDiceType     int
+	DamageDiceQuantity int
 	DamageType         string
 }
