@@ -14,9 +14,9 @@ type Character struct {
 	Hp           int16
 	Exp          int32
 	Skills       map[string]int8
-	Inventory    []Item   //stuff being held
-	Equipment    []Item   //stuff being worn
-	Weapons      []Weapon //drawn weapons
+	Inventory    []Item //stuff being held
+	Equipment    []Item //stuff being worn
+	Weapons      []Item //drawn weapons
 	CommandQueue []string
 	Buffs        []Buff
 }
@@ -145,13 +145,19 @@ func (c Character) skillCheck(skill string) int8 {
 	}
 }
 
-func (c Character) attackRoll(weapon *Weapon) int8 {
+func (c Character) attackBonus(weapon *Item) int8 {
 	if weapon != nil {
-		var skill = c.skillCheck(weapon.Item.Skill)
+		var skill = c.skillCheck(weapon.Skill)
 		var ability = c.attributeCheck(weapon.Attribute)
-		var roll = roll_dice(20, 1)
-		return skill + ability + roll
+		return skill + ability
 	} else {
-		return c.skillCheck("Unarmed") + c.attributeCheck("Str") + roll_dice(20, 1)
+		return c.skillCheck("Unarmed") + c.attributeCheck("Str")
 	}
+}
+
+func (c Character) damageRoll(weapon *Item) int8 {
+	var weapon_damage = roll_dice(weapon.DamageDiceType, weapon.DamageDiceQuantity)
+	var character_damage = c.attributeCheck(weapon.Attribute)
+
+	return weapon_damage + character_damage
 }

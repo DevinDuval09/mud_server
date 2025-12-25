@@ -10,10 +10,10 @@ type Item struct {
 	isEquipment bool
 	Buffs       []Buff
 	Contents    []Item
+	Weapon
 }
 
 type Weapon struct {
-	Item
 	Attribute          string
 	DamageDiceType     int
 	DamageDiceQuantity int

@@ -9,3 +9,13 @@ type Room struct {
 	Items      []Item
 	Exits      []RoomExit
 }
+
+func (r Room) ContainsCharacter(c *Character) bool {
+	for _, character := range r.Characters {
+		if character.Name == c.Name {
+			return true
+		}
+	}
+
+	return false
+}

@@ -9,7 +9,7 @@ type World struct {
 	Players []Character
 }
 
-func (w World) combat_round(attacker Character, target Character, room Room) {
+func (w World) combat_round(attacker *Character, target *Character, room *Room) {
 	//Run a single combat round.
 
 	//get AC
@@ -17,32 +17,60 @@ func (w World) combat_round(attacker Character, target Character, room Room) {
 
 	//get attack roll
 	var weapon = &attacker.Weapons[0]
-	var attack_roll = attacker.attackRoll(weapon)
+	var attack_bonus = attacker.attackBonus(weapon)
 
 	//check for commands
 
 	//if successful apply damage
-	if attack_roll > ac {
+	var attack_roll = roll_dice(20, 1)
+	var attack_value = attack_roll + attack_bonus
+	if (attack_value > ac || attack_roll == 20) && attack_roll != 1 {
+		var damage = attacker.damageRoll(weapon)
+		if attack_roll == 20 {
+			damage += attacker.damageRoll(weapon)
+		}
 
+		target.Hp -= int16(damage)
 	}
 
 	//if target dies drop items into room
 	if target.Hp <= 0 {
-		w.addCorpse(&target, &room)
+		w.addCorpse(target, room)
 	}
 }
 
 func (w World) begin_combat(attacker Character, target Character, room Room) {
 	//run combat until someone dies or someone flees
+	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(&attacker) && room.ContainsCharacter(&target) {
+		//establish round order
+		var order [2]*Character
+		if (attacker.attributeCheck("Dex") + roll_dice(20, 1)) > (target.attributeCheck("Dex") + roll_dice(20, 1)) {
+			order[0] = &attacker
+			order[1] = &target
+		}
+		//run combat round for everyone
+		//execute round. If the taret is not attacking someone, they automatically retaliate
+		w.combat_round(order[0], order[1], &room)
+		w.combat_round(order[1], order[0], &room)
 
-	//establish round order
-	//execute round. If the taret is not attacking someone, they automatically retaliate
-
-	//run combat round for everyone
+	}
 }
 
 func (w World) addCorpse(c *Character, r *Room) {
+	//remove character
+	//get index
+	var index int
+	for i, player := range r.Characters {
+		if player.Name == c.Name {
+			index = i
+			break
+		}
+	}
 
+	r.Characters[index] = r.Characters[len(r.Characters)-1]
+	r.Characters = r.Characters[:len(r.Characters)-1]
+
+	//make corpse and add it to the items in the room
 	corpse := Item{
 		Description: fmt.Sprintf("Body of %s", &c.Name),
 		isEquipment: false,
@@ -51,4 +79,5 @@ func (w World) addCorpse(c *Character, r *Room) {
 
 	corpse.Contents = append(corpse.Contents, c.Equipment...)
 	corpse.Contents = append(corpse.Contents, c.Weapons...)
+	r.Items = append(r.Items, corpse)
 }
