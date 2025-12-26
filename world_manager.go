@@ -62,7 +62,7 @@ func (w World) addCorpse(c *Character, r *Room) {
 	r.RemoveCharacter(c)
 	//make corpse and add it to the items in the room
 	corpse := Item{
-		Description: fmt.Sprintf("Body of %s", &c.Name),
+		Description: fmt.Sprintf("Body of %s", c.Name),
 		isEquipment: false,
 		Contents:    c.Inventory,
 	}
@@ -82,4 +82,26 @@ func (w World) createCharacter(name string, startingRoom *Room) {
 	var new_character = createCharacter(name, "A man of medium build.")
 	w.Players = append(w.Players, &new_character)
 	startingRoom.AddCharacter(&new_character)
+}
+
+func createTestWorld() World {
+	var room1 = Room{
+		Description: "A grass field with heavy, impassible bushes in all directions except to the north.",
+	}
+
+	var room2 = Room{
+		Description: "A grass field with heavy, impassible bushes to the east and west.\nThe field goes south, while there is a wooden shack to the north.",
+	}
+
+	var room3 = Room{
+		Description: "A plain wooden shack. To the south you can see a grassy field.",
+	}
+	room1.AddExit("north", &room2)
+	room2.AddExit("south", &room1)
+	room2.AddExit("north", &room3)
+	room3.AddExit("south", &room2)
+
+	return World{
+		Rooms: []*Room{&room1, &room2, &room3},
+	}
 }
