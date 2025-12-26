@@ -16,7 +16,7 @@ var (
 func GetWorld() *World {
 	once.Do(func() {
 		//create world
-		world = &World{}
+		world = createTestWorld()
 	})
 	return world
 }
@@ -39,7 +39,7 @@ func gather_command(conn net.Conn, commands chan IncomingCommand) {
 	command, err := reader.ReadString('\n')
 	if err != nil {
 		fmt.Println("Server error reading command")
-		conn.Close().Error()
+		conn.Close()
 		return
 	}
 	var split_command = strings.Split(command, ":")
