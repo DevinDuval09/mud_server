@@ -1,4 +1,4 @@
-package mudserver
+package main
 
 import (
 	"math/rand/v2"

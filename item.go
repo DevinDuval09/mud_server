@@ -1,4 +1,4 @@
-package mudserver
+package main
 
 type Buff struct {
 	Attribute string

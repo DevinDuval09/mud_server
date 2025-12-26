@@ -1,4 +1,4 @@
-package mudserver
+package main
 
 import (
 	"fmt"
@@ -6,6 +6,7 @@ import (
 )
 
 func main() {
+	fmt.Println("Main")
 	switch os.Args[1] {
 	case "server":
 		runServer()
