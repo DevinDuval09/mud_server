@@ -1,5 +1,6 @@
 package main
 
+//FIXME: properly utilize sockets/socket streaming
 import (
 	"bufio"
 	"fmt"
@@ -17,7 +18,6 @@ func receiver(character_name string, listener net.Listener) {
 			fmt.Println("Listen failed.")
 			return
 		}
-		fmt.Println("Listening...")
 		go handler(conn, character_name, receive_status)
 		listen = <-receive_status
 
@@ -39,6 +39,7 @@ func handler(conn net.Conn, name string, keep_listening chan bool) {
 		keep_listening <- false
 	}
 	fmt.Println(strings.ReplaceAll(data, name, "you"))
+	fmt.Println("What do you want to do?")
 	keep_listening <- true
 }
 
@@ -74,7 +75,6 @@ func client() {
 		}
 
 		for active {
-			fmt.Println("What do you want to do?")
 			fmt.Scanln(&command)
 			var cmd = fmt.Sprintf("%s:%s\n", name, command)
 			_, err = conn.Write([]byte(cmd))
