@@ -161,3 +161,49 @@ func (c Character) damageRoll(weapon *Item) int8 {
 
 	return weapon_damage + character_damage
 }
+
+func roll_stats() int8 {
+	var total int8 = 0
+	var drop = roll_dice(6, 1)
+
+	var rolls = 0
+	for rolls < 4 {
+		var roll = roll_dice(6, 1)
+		total += min(drop, roll)
+		if roll < drop {
+			drop = roll
+		}
+		rolls += 1
+	}
+
+	return total
+}
+
+func createCharacter(name string, descripion string) Character {
+	var character = Character{
+		Name:         name,
+		Description:  descripion,
+		Str:          roll_stats(),
+		Dex:          roll_stats(),
+		Con:          roll_stats(),
+		Cha:          roll_stats(),
+		Int:          roll_stats(),
+		Wis:          roll_stats(),
+		Level:        1,
+		Hp:           8,
+		MaxHp:        8,
+		Exp:          0,
+		Inventory:    nil,
+		Equipment:    nil,
+		Skills:       nil,
+		Weapons:      nil,
+		CommandQueue: nil,
+		Buffs:        nil,
+	}
+
+	var con_check = character.attributeCheck("Con")
+	character.Hp += int16(con_check)
+	character.MaxHp += int16(con_check)
+
+	return character
+}
