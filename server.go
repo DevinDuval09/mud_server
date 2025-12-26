@@ -21,8 +21,6 @@ func GetWorld() *World {
 	return world
 }
 
-var player_addresses map[string]net.TCPAddr
-
 type IncomingCommand struct {
 	Command string
 	Player  string
@@ -61,9 +59,19 @@ func process_command(commands chan IncomingCommand, responses chan OutgoingRespo
 	fmt.Println(fmt.Sprintf("Processing command: %s from %s", command.Command, command.Player))
 	var response = "What?"
 	var test = strings.Trim(command.Command, "\n\t")
-	switch test {
+	var tokens = strings.Split(test, " ")
+	switch tokens[0] {
 	case "login":
 		response = fmt.Sprintf("You open your eyes. %s", world.createCharacter(command.Player, world.Rooms[0]))
+	case "move":
+		var player = world.getPlayer(command.Player)
+		if player != nil {
+			var room = world.Locations[player]
+			response = world.moveCharacter(player, room, tokens[1])
+		} else {
+			response = fmt.Sprintf("Server Error: could not locate player %s", command.Player)
+		}
+
 	}
 	fmt.Println(fmt.Sprintf("Response: %s", response))
 	//handle command
@@ -77,6 +85,7 @@ func send(responses chan OutgoingResponse) {
 	response := <-responses
 	fmt.Println(fmt.Sprintf("Sending response: %s to %s", response.Results, response.Addr))
 	conn, err := net.Dial("tcp", response.Addr)
+	defer conn.Close()
 	if err != nil {
 		fmt.Println("Failed to send response")
 		return
