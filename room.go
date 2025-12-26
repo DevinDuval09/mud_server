@@ -8,7 +8,7 @@ type Room struct {
 	Description string
 	Characters  []*Character
 	Items       []Item
-	Exits       []*RoomExit
+	Exits       []*RoomExit //TODO: make this into a map of direction:room ptr
 }
 
 func (r Room) ContainsCharacter(c *Character) bool {
