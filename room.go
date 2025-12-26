@@ -5,9 +5,10 @@ type RoomExit struct {
 	Room      *Room
 }
 type Room struct {
-	Characters []*Character
-	Items      []Item
-	Exits      []*RoomExit
+	Description string
+	Characters  []*Character
+	Items       []Item
+	Exits       []*RoomExit
 }
 
 func (r Room) ContainsCharacter(c *Character) bool {
@@ -42,4 +43,11 @@ func (r Room) RemoveCharacter(c *Character) *Character {
 
 	return character
 
+}
+
+func (r Room) AddExit(direction string, room *Room) {
+	r.Exits = append(r.Exits, &RoomExit{
+		Direction: direction,
+		Room:      room,
+	})
 }
