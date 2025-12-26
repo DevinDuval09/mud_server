@@ -94,6 +94,4 @@ func runServer() {
 
 	}
 
-	//build world
-
 }
