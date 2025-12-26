@@ -5,8 +5,9 @@ import (
 )
 
 type World struct {
-	Rooms   []Room
-	Players []Character
+	Rooms     []*Room
+	Players   []*Character
+	Locations map[*Character]*Room
 }
 
 func (w World) combat_round(attacker *Character, target *Character, room *Room) {
@@ -74,4 +75,11 @@ func (w World) addCorpse(c *Character, r *Room) {
 func (w World) moveCharacter(c *Character, oldroom *Room, newroom *Room) {
 	oldroom.RemoveCharacter(c)
 	newroom.AddCharacter(c)
+	w.Locations[c] = newroom
+}
+
+func (w World) createCharacter(name string, startingRoom *Room) {
+	var new_character = createCharacter(name, "A man of medium build.")
+	w.Players = append(w.Players, &new_character)
+	startingRoom.AddCharacter(&new_character)
 }
