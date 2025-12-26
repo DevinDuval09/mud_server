@@ -42,11 +42,15 @@ func gather_command(conn net.Conn, commands chan IncomingCommand) {
 		conn.Close()
 		return
 	}
+	fmt.Println(fmt.Sprintf("Received: %s", command))
 	var split_command = strings.Split(command, ":")
+	for i := range split_command {
+		fmt.Println(split_command[i])
+	}
 	commands <- IncomingCommand{
 		Command: split_command[1],
 		Player:  split_command[0],
-		Addr:    conn.LocalAddr().String(),
+		Addr:    conn.RemoteAddr().String(),
 	}
 
 }
@@ -54,16 +58,24 @@ func gather_command(conn net.Conn, commands chan IncomingCommand) {
 func process_command(commands chan IncomingCommand, responses chan OutgoingResponse) {
 	world = GetWorld()
 	command := <-commands
-	var results = command.Command
+	fmt.Println(fmt.Sprintf("Processing command: %s from %s", command.Command, command.Player))
+	var response = "What?"
+	var test = strings.Trim(command.Command, "\n\t")
+	switch test {
+	case "login":
+		response = fmt.Sprintf("You open your eyes. %s", world.createCharacter(command.Player, world.Rooms[0]))
+	}
+	fmt.Println(fmt.Sprintf("Response: %s", response))
 	//handle command
 	responses <- OutgoingResponse{
-		Results: results,
+		Results: fmt.Sprintf("%s\n", response),
 		Addr:    command.Addr,
 	}
 
 }
 func send(responses chan OutgoingResponse) {
 	response := <-responses
+	fmt.Println(fmt.Sprintf("Sending response: %s to %s", response.Results, response.Addr))
 	conn, err := net.Dial("tcp", response.Addr)
 	if err != nil {
 		fmt.Println("Failed to send response")
@@ -89,6 +101,7 @@ func runServer() {
 			fmt.Println("Error on server listener")
 			conn.Close()
 		}
+		fmt.Println("Received connection")
 		defer conn.Close()
 		go gather_command(conn, commandQueue)
 

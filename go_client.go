@@ -17,6 +17,7 @@ func receiver(character_name string, listener net.Listener) {
 			fmt.Println("Listen failed.")
 			return
 		}
+		fmt.Println("Listening...")
 		go handler(conn, character_name, receive_status)
 		listen = <-receive_status
 
@@ -55,18 +56,10 @@ func client() {
 			return
 		}
 		defer conn.Close()
-
 		fmt.Println("What is your character's name?")
 		fmt.Scanln(&command)
 		name := strings.Clone(command)
-
-		_, err = conn.Write([]byte(fmt.Sprintf("login %s", command)))
-		if err != nil {
-			fmt.Println("Error logging into server")
-			return
-		}
-
-		listener, err := net.Listen("tcp", ":50000")
+		listener, err := net.Listen("tcp", conn.LocalAddr().String())
 		if err != nil {
 			fmt.Println("Error setting up listener")
 			return
@@ -74,11 +67,17 @@ func client() {
 
 		go receiver(name, listener)
 
+		_, err = conn.Write([]byte(fmt.Sprintf("%s:login\n", name)))
+		if err != nil {
+			fmt.Println("Error logging into server")
+			return
+		}
+
 		for active {
 			fmt.Println("What do you want to do?")
 			fmt.Scanln(&command)
-			fmt.Printf("Processing command: %s", command)
-			_, err = conn.Write([]byte(command))
+			var cmd = fmt.Sprintf("%s:%s\n", name, command)
+			_, err = conn.Write([]byte(cmd))
 			if command == "quit" {
 				fmt.Printf("Exiting")
 				active = false

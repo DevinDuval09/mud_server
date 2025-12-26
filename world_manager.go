@@ -78,10 +78,14 @@ func (w World) moveCharacter(c *Character, oldroom *Room, newroom *Room) {
 	w.Locations[c] = newroom
 }
 
-func (w World) createCharacter(name string, startingRoom *Room) {
+func (w World) createCharacter(name string, startingRoom *Room) string {
+	fmt.Println("Creating character")
 	var new_character = createCharacter(name, "A man of medium build.")
-	w.Players = append(w.Players, &new_character)
+	fmt.Println("Starting endless loop")
+	w.Players = append(w.Players, &new_character) //not getting here
+	fmt.Println("Ended endless loop")
 	startingRoom.AddCharacter(&new_character)
+	return startingRoom.Description
 }
 
 func createTestWorld() *World {

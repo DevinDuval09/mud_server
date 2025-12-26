@@ -1,5 +1,7 @@
 package main
 
+import "fmt"
+
 type Character struct {
 	Name         string
 	Description  string
@@ -169,18 +171,19 @@ func roll_stats() int8 {
 	var rolls = 0
 	for rolls < 4 {
 		var roll = roll_dice(6, 1)
-		total += min(drop, roll)
+		total += max(drop, roll)
 		if roll < drop {
 			drop = roll
 		}
 		rolls += 1
 	}
+	fmt.Println(fmt.Sprintf("Returning total %d", total))
 
 	return total
 }
 
 func createCharacter(name string, descripion string) Character {
-	var character = Character{
+	character := Character{
 		Name:         name,
 		Description:  descripion,
 		Str:          roll_stats(),
@@ -193,14 +196,13 @@ func createCharacter(name string, descripion string) Character {
 		Hp:           8,
 		MaxHp:        8,
 		Exp:          0,
-		Inventory:    nil,
-		Equipment:    nil,
-		Skills:       nil,
-		Weapons:      nil,
-		CommandQueue: nil,
-		Buffs:        nil,
+		Inventory:    []Item{},
+		Equipment:    []Item{},
+		Skills:       map[string]int8{},
+		Weapons:      []Item{},
+		CommandQueue: []string{},
+		Buffs:        []Buff{},
 	}
-
 	var con_check = character.attributeCheck("Con")
 	character.Hp += int16(con_check)
 	character.MaxHp += int16(con_check)
