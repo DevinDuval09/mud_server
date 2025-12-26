@@ -5,6 +5,7 @@ import (
 )
 
 type World struct {
+	//TODO: make Players into map, player name is key
 	Rooms     []*Room
 	Players   []*Character
 	Locations map[*Character]*Room
@@ -72,10 +73,22 @@ func (w World) addCorpse(c *Character, r *Room) {
 	r.Items = append(r.Items, corpse)
 }
 
-func (w World) moveCharacter(c *Character, oldroom *Room, newroom *Room) {
-	oldroom.RemoveCharacter(c)
-	newroom.AddCharacter(c)
-	w.Locations[c] = newroom
+func (w World) moveCharacter(c *Character, oldroom *Room, direction string) string {
+	var newroom *Room = nil
+	for _, exit := range oldroom.Exits {
+		if exit.Direction == direction {
+			newroom = exit.Room
+			break
+		}
+	}
+	if newroom != nil {
+		oldroom.RemoveCharacter(c)
+		newroom.AddCharacter(c)
+		w.Locations[c] = newroom
+		return newroom.Description
+	} else {
+		return fmt.Sprintf("You can't seem to find a way to get %s", direction)
+	}
 }
 
 func (w World) createCharacter(name string, startingRoom *Room) string {
@@ -86,6 +99,15 @@ func (w World) createCharacter(name string, startingRoom *Room) string {
 	fmt.Println("Ended endless loop")
 	startingRoom.AddCharacter(&new_character)
 	return startingRoom.Description
+}
+
+func (w World) getPlayer(name string) *Character {
+	for _, character := range w.Players {
+		if character.Name == name {
+			return character
+		}
+	}
+	return nil
 }
 
 func createTestWorld() *World {
