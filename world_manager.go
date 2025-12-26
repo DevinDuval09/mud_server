@@ -84,7 +84,7 @@ func (w World) createCharacter(name string, startingRoom *Room) {
 	startingRoom.AddCharacter(&new_character)
 }
 
-func createTestWorld() World {
+func createTestWorld() *World {
 	var room1 = Room{
 		Description: "A grass field with heavy, impassible bushes in all directions except to the north.",
 	}
@@ -101,7 +101,7 @@ func createTestWorld() World {
 	room2.AddExit("north", &room3)
 	room3.AddExit("south", &room2)
 
-	return World{
+	return &World{
 		Rooms: []*Room{&room1, &room2, &room3},
 	}
 }
