@@ -2,12 +2,12 @@ package mudserver
 
 type RoomExit struct {
 	Direction string
-	Room      Room
+	Room      *Room
 }
 type Room struct {
-	Characters []Character
+	Characters []*Character
 	Items      []Item
-	Exits      []RoomExit
+	Exits      []*RoomExit
 }
 
 func (r Room) ContainsCharacter(c *Character) bool {
@@ -18,4 +18,28 @@ func (r Room) ContainsCharacter(c *Character) bool {
 	}
 
 	return false
+}
+
+func (r Room) AddCharacter(c *Character) {
+	r.Characters = append(r.Characters, c)
+}
+
+func (r Room) RemoveCharacter(c *Character) *Character {
+
+	//get index
+	var index int
+	var character *Character
+	for i, player := range r.Characters {
+		if player.Name == c.Name {
+			index = i
+			character = player
+			break
+		}
+	}
+
+	r.Characters[index] = r.Characters[len(r.Characters)-1]
+	r.Characters = r.Characters[:len(r.Characters)-1]
+
+	return character
+
 }

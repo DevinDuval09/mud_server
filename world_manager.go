@@ -58,18 +58,7 @@ func (w World) begin_combat(attacker Character, target Character, room Room) {
 
 func (w World) addCorpse(c *Character, r *Room) {
 	//remove character
-	//get index
-	var index int
-	for i, player := range r.Characters {
-		if player.Name == c.Name {
-			index = i
-			break
-		}
-	}
-
-	r.Characters[index] = r.Characters[len(r.Characters)-1]
-	r.Characters = r.Characters[:len(r.Characters)-1]
-
+	r.RemoveCharacter(c)
 	//make corpse and add it to the items in the room
 	corpse := Item{
 		Description: fmt.Sprintf("Body of %s", &c.Name),
@@ -80,4 +69,9 @@ func (w World) addCorpse(c *Character, r *Room) {
 	corpse.Contents = append(corpse.Contents, c.Equipment...)
 	corpse.Contents = append(corpse.Contents, c.Weapons...)
 	r.Items = append(r.Items, corpse)
+}
+
+func (w World) moveCharacter(c *Character, oldroom *Room, newroom *Room) {
+	oldroom.RemoveCharacter(c)
+	newroom.AddCharacter(c)
 }
