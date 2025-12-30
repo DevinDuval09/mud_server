@@ -3,24 +3,25 @@ package main
 import "fmt"
 
 type Character struct {
-	Name         string
-	Description  string
-	Str          int8
-	Dex          int8
-	Con          int8
-	Cha          int8
-	Int          int8
-	Wis          int8
-	Level        int8
-	MaxHp        int16
-	Hp           int16
-	Exp          int32
-	Skills       map[string]int8
-	Inventory    []Item //stuff being held
-	Equipment    []Item //stuff being worn
-	Weapons      []Item //drawn weapons
-	CommandQueue []string
-	Buffs        []Buff
+	Name            string
+	Description     string
+	Str             int8
+	Dex             int8
+	Con             int8
+	Cha             int8
+	Int             int8
+	Wis             int8
+	Level           int8
+	MaxHp           int16
+	Hp              int16
+	Exp             int32
+	Skills          map[string]int8
+	Inventory       []Item //stuff being held
+	Equipment       []Item //stuff being worn
+	Weapons         []Item //drawn weapons
+	CommandQueue    []string
+	Buffs           []Buff
+	IncomingMessage chan string
 }
 
 func (c Character) getInventoryBuffs() map[string]int8 {
@@ -184,24 +185,25 @@ func roll_stats() int8 {
 
 func createCharacter(name string, descripion string) Character {
 	character := Character{
-		Name:         name,
-		Description:  descripion,
-		Str:          roll_stats(),
-		Dex:          roll_stats(),
-		Con:          roll_stats(),
-		Cha:          roll_stats(),
-		Int:          roll_stats(),
-		Wis:          roll_stats(),
-		Level:        1,
-		Hp:           8,
-		MaxHp:        8,
-		Exp:          0,
-		Inventory:    []Item{},
-		Equipment:    []Item{},
-		Skills:       map[string]int8{},
-		Weapons:      []Item{},
-		CommandQueue: []string{},
-		Buffs:        []Buff{},
+		Name:            name,
+		Description:     descripion,
+		Str:             roll_stats(),
+		Dex:             roll_stats(),
+		Con:             roll_stats(),
+		Cha:             roll_stats(),
+		Int:             roll_stats(),
+		Wis:             roll_stats(),
+		Level:           1,
+		Hp:              8,
+		MaxHp:           8,
+		Exp:             0,
+		Inventory:       []Item{},
+		Equipment:       []Item{},
+		Skills:          map[string]int8{},
+		Weapons:         []Item{},
+		CommandQueue:    []string{},
+		Buffs:           []Buff{},
+		IncomingMessage: make(chan string),
 	}
 	var con_check = character.attributeCheck("Con")
 	character.Hp += int16(con_check)
