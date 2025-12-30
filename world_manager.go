@@ -87,6 +87,8 @@ func (w *World) moveCharacter(c *Character, oldroom *Room, direction string) str
 		oldroom.RemoveCharacter(c)
 		newroom.AddCharacter(c)
 		w.Locations[c.Name] = newroom
+		oldroom.MakeAnnouncement(fmt.Sprintf("%s left %s.", c.Name, direction), c)
+		newroom.MakeAnnouncement(fmt.Sprintf("%s has entered the room.", c.Name), c)
 		return newroom.Description
 	} else {
 		return fmt.Sprintf("You can't seem to find a way to get %s", direction)
@@ -108,6 +110,10 @@ func (w *World) getPlayer(name string) *Character {
 		}
 	}
 	return nil
+}
+
+func (w *World) RunBot(bot *Character) {
+
 }
 
 func createTestWorld(name string) *World {
