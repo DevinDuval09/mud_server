@@ -1,5 +1,7 @@
 package main
 
+import "fmt"
+
 type RoomExit struct {
 	Direction string
 	Room      *Room
@@ -50,4 +52,13 @@ func (r *Room) AddExit(direction string, room *Room) {
 		Direction: direction,
 		Room:      room,
 	})
+}
+
+func (r *Room) MakeAnnouncement(message string, skip_player *Character) {
+	for _, c := range r.Characters {
+		if skip_player.Name != c.Name {
+			fmt.Printf("Adding %s to channel\n", message)
+			c.IncomingMessage <- message
+		}
+	}
 }
