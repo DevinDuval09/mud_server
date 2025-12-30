@@ -11,7 +11,7 @@ type Room struct {
 	Exits       []*RoomExit //TODO: make this into a map of direction:room ptr
 }
 
-func (r Room) ContainsCharacter(c *Character) bool {
+func (r *Room) ContainsCharacter(c *Character) bool {
 	for _, character := range r.Characters {
 		if character.Name == c.Name {
 			return true
@@ -21,11 +21,11 @@ func (r Room) ContainsCharacter(c *Character) bool {
 	return false
 }
 
-func (r Room) AddCharacter(c *Character) {
+func (r *Room) AddCharacter(c *Character) {
 	r.Characters = append(r.Characters, c)
 }
 
-func (r Room) RemoveCharacter(c *Character) *Character {
+func (r *Room) RemoveCharacter(c *Character) *Character {
 
 	//get index
 	var index int
@@ -45,7 +45,7 @@ func (r Room) RemoveCharacter(c *Character) *Character {
 
 }
 
-func (r Room) AddExit(direction string, room *Room) {
+func (r *Room) AddExit(direction string, room *Room) {
 	r.Exits = append(r.Exits, &RoomExit{
 		Direction: direction,
 		Room:      room,

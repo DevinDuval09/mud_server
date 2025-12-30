@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"time"
 )
 
 var (
@@ -16,93 +17,81 @@ var (
 func GetWorld() *World {
 	once.Do(func() {
 		//create world
-		world = createTestWorld()
+		world = createTestWorld("Testworld")
 	})
 	return world
 }
 
-type IncomingCommand struct {
-	Command string
-	Player  string
-	Addr    string
-}
-
 type OutgoingResponse struct {
 	Results string
-	Addr    string
+	Conn    net.Conn
 }
 
-func gather_command(conn net.Conn, commands chan IncomingCommand) {
+func handle_player(conn net.Conn) {
+	if tcpconn, ok := conn.(*net.TCPConn); ok {
+		tcpconn.SetKeepAlive(true)
+		tcpconn.SetKeepAlivePeriod(5 * time.Minute)
+	}
 	reader := bufio.NewReader(conn)
-	command, err := reader.ReadString('\n')
-	if err != nil {
-		fmt.Println("Server error reading command")
-		conn.Close()
-		return
-	}
-	fmt.Println(fmt.Sprintf("Received: %s", command))
-	var split_command = strings.Split(command, ":")
-	for i := range split_command {
-		fmt.Println(split_command[i])
-	}
-	commands <- IncomingCommand{
-		Command: split_command[1],
-		Player:  split_command[0],
-		Addr:    conn.RemoteAddr().String(),
-	}
-
-}
-
-func process_command(commands chan IncomingCommand, responses chan OutgoingResponse) {
-	world = GetWorld()
-	command := <-commands
-	fmt.Println(fmt.Sprintf("Processing command: %s from %s", command.Command, command.Player))
-	var response = "What?"
-	var test = strings.Trim(command.Command, "\n\t")
-	var tokens = strings.Split(test, " ")
-	switch tokens[0] {
-	case "login":
-		response = fmt.Sprintf("You open your eyes. %s", world.createCharacter(command.Player, world.Rooms[0]))
-	case "move":
-		var player = world.getPlayer(command.Player)
-		if player != nil {
-			var room = world.Locations[player]
-			response = world.moveCharacter(player, room, tokens[1])
-		} else {
-			response = fmt.Sprintf("Server Error: could not locate player %s", command.Player)
+	var name string
+	var player_active = true
+	for player_active {
+		command, err := reader.ReadString('\n')
+		if err != nil {
+			fmt.Println("Server error reading command")
+			fmt.Println(err)
+			return
 		}
+		command = strings.Trim(command, "\n\t\r")
+		if len(command) < 1 {
+			continue
+		}
+		fmt.Printf("Command: %s\n", command)
+		var split_command = strings.Split(command, ":")
+		if len(name) == 0 {
+			name = strings.Clone(split_command[0])
+		}
+		world = GetWorld()
+		var response = "What?"
+		var test = strings.Trim(split_command[1], "\n\t\r")
+		var tokens = strings.Split(test, " ")
+		for _, t := range tokens {
+			fmt.Printf("token: %s\n", t)
+		}
+		switch tokens[0] {
+		case "login":
+			response = fmt.Sprintf("You open your eyes. %s", world.MakeCharacter(name, world.Rooms[0]))
+		case "move":
+			var player = world.getPlayer(name)
+			fmt.Printf("Got player %s\n", player.Name)
+			if player != nil {
+				room := world.Locations[player.Name]
+				fmt.Printf("Got room %s\n", room.Description)
+				response = world.moveCharacter(player, room, tokens[1]) //missing direction token
+			} else {
+				response = fmt.Sprintf("Server Error: could not locate player %s", name)
+			}
 
+		}
+		fmt.Println(fmt.Sprintf("Response: %s", response))
+		//handle command
+		_, err = conn.Write([]byte(fmt.Sprintln(response)))
+		if err != nil {
+			fmt.Printf("Error sending response: %v\n", err)
+		}
+		if response == "log out" {
+			conn.Close()
+		}
 	}
-	fmt.Println(fmt.Sprintf("Response: %s", response))
-	//handle command
-	responses <- OutgoingResponse{
-		Results: fmt.Sprintf("%s\n", response),
-		Addr:    command.Addr,
-	}
-
-}
-func send(responses chan OutgoingResponse) {
-	response := <-responses
-	fmt.Println(fmt.Sprintf("Sending response: %s to %s", response.Results, response.Addr))
-	conn, err := net.Dial("tcp", response.Addr)
-	defer conn.Close()
-	if err != nil {
-		fmt.Println("Failed to send response")
-		return
-	}
-	conn.Write([]byte(response.Results))
+	return
 }
 
 func runServer() {
-	var commandQueue = make(chan IncomingCommand)
-	var responseQueue = make(chan OutgoingResponse)
 
 	listener, err := net.Listen("tcp", "localhost:60000")
 	if err != nil {
 		fmt.Println("Error setting up server listener")
 	}
-	go process_command(commandQueue, responseQueue)
-	go send(responseQueue)
 	var running = true
 	for running {
 		conn, err := listener.Accept()
@@ -110,9 +99,9 @@ func runServer() {
 			fmt.Println("Error on server listener")
 			conn.Close()
 		}
-		fmt.Println("Received connection")
 		defer conn.Close()
-		go gather_command(conn, commandQueue)
+		go handle_player(conn)
+		fmt.Println("Received connection")
 
 	}
 

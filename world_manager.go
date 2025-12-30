@@ -7,11 +7,12 @@ import (
 type World struct {
 	//TODO: make Players into map, player name is key
 	Rooms     []*Room
-	Players   []*Character
-	Locations map[*Character]*Room
+	Players   []Character
+	Locations map[string]*Room
+	Name      string
 }
 
-func (w World) combat_round(attacker *Character, target *Character, room *Room) {
+func (w *World) combat_round(attacker *Character, target *Character, room *Room) {
 	//Run a single combat round.
 
 	//get AC
@@ -41,7 +42,7 @@ func (w World) combat_round(attacker *Character, target *Character, room *Room) 
 	}
 }
 
-func (w World) begin_combat(attacker Character, target Character, room Room) {
+func (w *World) begin_combat(attacker Character, target Character, room Room) {
 	//run combat until someone dies or someone flees
 	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(&attacker) && room.ContainsCharacter(&target) {
 		//establish round order
@@ -58,7 +59,7 @@ func (w World) begin_combat(attacker Character, target Character, room Room) {
 	}
 }
 
-func (w World) addCorpse(c *Character, r *Room) {
+func (w *World) addCorpse(c *Character, r *Room) {
 	//remove character
 	r.RemoveCharacter(c)
 	//make corpse and add it to the items in the room
@@ -73,7 +74,8 @@ func (w World) addCorpse(c *Character, r *Room) {
 	r.Items = append(r.Items, corpse)
 }
 
-func (w World) moveCharacter(c *Character, oldroom *Room, direction string) string {
+func (w *World) moveCharacter(c *Character, oldroom *Room, direction string) string {
+	fmt.Printf("Moving character %s\n", direction)
 	var newroom *Room = nil
 	for _, exit := range oldroom.Exits {
 		if exit.Direction == direction {
@@ -84,43 +86,50 @@ func (w World) moveCharacter(c *Character, oldroom *Room, direction string) stri
 	if newroom != nil {
 		oldroom.RemoveCharacter(c)
 		newroom.AddCharacter(c)
-		w.Locations[c] = newroom
+		w.Locations[c.Name] = newroom
 		return newroom.Description
 	} else {
 		return fmt.Sprintf("You can't seem to find a way to get %s", direction)
 	}
 }
 
-func (w World) createCharacter(name string, startingRoom *Room) string {
-	fmt.Println("Creating character")
-	var new_character = createCharacter(name, "A man of medium build.")
-	fmt.Println("Starting endless loop")
-	w.Players = append(w.Players, &new_character) //not getting here
-	fmt.Println("Ended endless loop")
-	startingRoom.AddCharacter(&new_character)
+func (w *World) MakeCharacter(name string, startingRoom *Room) string {
+	w.Players = append(w.Players, createCharacter(name, "A man of medium build.")) //character not getting appended
+	var p = w.getPlayer(name)
+	startingRoom.AddCharacter(p)
+	w.Locations[p.Name] = startingRoom
 	return startingRoom.Description
 }
 
-func (w World) getPlayer(name string) *Character {
+func (w *World) getPlayer(name string) *Character {
 	for _, character := range w.Players {
 		if character.Name == name {
-			return character
+			return &character
 		}
 	}
 	return nil
 }
 
-func createTestWorld() *World {
+func createTestWorld(name string) *World {
 	var room1 = Room{
 		Description: "A grass field with heavy, impassible bushes in all directions except to the north.",
+		Characters:  make([]*Character, 0),
+		Items:       make([]Item, 0),
+		Exits:       make([]*RoomExit, 0),
 	}
 
 	var room2 = Room{
 		Description: "A grass field with heavy, impassible bushes to the east and west.\nThe field goes south, while there is a wooden shack to the north.",
+		Characters:  make([]*Character, 0),
+		Items:       make([]Item, 0),
+		Exits:       make([]*RoomExit, 0),
 	}
 
 	var room3 = Room{
 		Description: "A plain wooden shack. To the south you can see a grassy field.",
+		Characters:  make([]*Character, 0),
+		Items:       make([]Item, 0),
+		Exits:       make([]*RoomExit, 0),
 	}
 	room1.AddExit("north", &room2)
 	room2.AddExit("south", &room1)
@@ -128,6 +137,9 @@ func createTestWorld() *World {
 	room3.AddExit("south", &room2)
 
 	return &World{
-		Rooms: []*Room{&room1, &room2, &room3},
+		Players:   make([]Character, 0),
+		Rooms:     []*Room{&room1, &room2, &room3},
+		Locations: make(map[string]*Room),
+		Name:      name,
 	}
 }

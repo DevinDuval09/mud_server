@@ -4,43 +4,37 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"net"
+	"os"
 	"strings"
+	"time"
 )
 
-func receiver(character_name string, listener net.Listener) {
-	var listen = true
-	receive_status := make(chan bool)
-
-	for listen {
-		conn, err := listener.Accept()
-		if err != nil {
-			fmt.Println("Listen failed.")
-			return
-		}
-		go handler(conn, character_name, receive_status)
-		listen = <-receive_status
-
-	}
-}
-
-func handler(conn net.Conn, name string, keep_listening chan bool) {
+func receiver(name string, conn net.Conn) {
 	defer conn.Close()
-
+	fmt.Println("Receiver running")
 	reader := bufio.NewReader(conn)
-	data, err := reader.ReadString('\n')
-	if err != nil {
-		fmt.Println("Failed to get server response")
-		keep_listening <- true
-		return
+	for {
+		data, err := reader.ReadString('\n')
+		fmt.Printf("Received data: %s\n", data)
+		if err != nil {
+			if err == io.EOF {
+				fmt.Println("Server terminated connection.")
+				conn.Close()
+				return
+			} else {
+				fmt.Printf("Error reading from server: %v\n", err)
+				return
+			}
+		}
+		if data == "logged out" {
+			fmt.Println("Log out successful")
+		}
+		fmt.Println(strings.ReplaceAll(data, name, "you"))
+		fmt.Println("What do you want to do?")
 	}
-	if data == "logged out" {
-		fmt.Println("Log out successful")
-		keep_listening <- false
-	}
-	fmt.Println(strings.ReplaceAll(data, name, "you"))
-	fmt.Println("What do you want to do?")
-	keep_listening <- true
+
 }
 
 func client() {
@@ -57,30 +51,34 @@ func client() {
 			return
 		}
 		defer conn.Close()
+		//do setup as tcp
+		if tcpconn, ok := conn.(*net.TCPConn); ok {
+			tcpconn.SetKeepAlive(true)
+			tcpconn.SetKeepAlivePeriod(5 * time.Minute)
+		}
 		fmt.Println("What is your character's name?")
 		fmt.Scanln(&command)
 		name := strings.Clone(command)
-		listener, err := net.Listen("tcp", conn.LocalAddr().String())
-		if err != nil {
-			fmt.Println("Error setting up listener")
-			return
-		}
-
-		go receiver(name, listener)
+		go receiver(name, conn)
 
 		_, err = conn.Write([]byte(fmt.Sprintf("%s:login\n", name)))
 		if err != nil {
 			fmt.Println("Error logging into server")
 			return
 		}
-
+		reader := bufio.NewReader(os.Stdin)
 		for active {
-			fmt.Scanln(&command)
+			command, err = reader.ReadString('\n')
+			if err != nil {
+				fmt.Printf("Client error reading input: %v\n", err)
+			}
 			var cmd = fmt.Sprintf("%s:%s\n", name, command)
+			fmt.Printf("Sending command: %s\n", cmd)
 			_, err = conn.Write([]byte(cmd))
 			if command == "quit" {
 				fmt.Printf("Exiting")
 				active = false
+				conn.Close()
 			}
 
 		}
