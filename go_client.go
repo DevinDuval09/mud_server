@@ -13,11 +13,9 @@ import (
 
 func receiver(name string, conn net.Conn) {
 	defer conn.Close()
-	fmt.Println("Receiver running")
 	reader := bufio.NewReader(conn)
 	for {
 		data, err := reader.ReadString('\n')
-		fmt.Printf("Received data: %s\n", data)
 		if err != nil {
 			if err == io.EOF {
 				fmt.Println("Server terminated connection.")
@@ -73,7 +71,6 @@ func client() {
 				fmt.Printf("Client error reading input: %v\n", err)
 			}
 			var cmd = fmt.Sprintf("%s:%s\n", name, command)
-			fmt.Printf("Sending command: %s\n", cmd)
 			_, err = conn.Write([]byte(cmd))
 			if command == "quit" {
 				fmt.Printf("Exiting")
