@@ -5,10 +5,12 @@ import (
 )
 
 type World struct {
+	//manage game state; ie: keep track of players, inventory, equipment, run combat, move players around, and
+	//announce to everyone what's happening as appropriate
 	//TODO: make Players into map, player name is key
 	Rooms     []*Room
 	Players   []Character
-	Locations map[string]*Room
+	Locations map[string]*Room //character name: current location
 	Name      string
 }
 
@@ -28,33 +30,49 @@ func (w *World) combat_round(attacker *Character, target *Character, room *Room)
 	var attack_roll = roll_dice(20, 1)
 	var attack_value = attack_roll + attack_bonus
 	if (attack_value > ac || attack_roll == 20) && attack_roll != 1 {
+		var format = "%s hit %s for %d damage."
 		var damage = attacker.damageRoll(weapon)
 		if attack_roll == 20 {
+			format = "%s landed a critical hit on %s for %d damage!"
 			damage += attacker.damageRoll(weapon)
 		}
+		var message = fmt.Sprintf(format, attacker.Name, target.Name, damage)
 
 		target.Hp -= int16(damage)
+		attacker.IncomingMessage <- message
+		target.IncomingMessage <- message
+	} else {
+		var message = fmt.Sprintf("%s managed to evade the attack of %s!", target.Name, attacker.Name)
+
+		attacker.IncomingMessage <- message
+		target.IncomingMessage <- message
 	}
 
 	//if target dies drop items into room
 	if target.Hp <= 0 {
 		w.addCorpse(target, room)
+		var message = fmt.Sprintf("%s has killed %s.", attacker.Name, target.Name)
+		attacker.IncomingMessage <- message
+		target.IncomingMessage <- message
+		room.MakeAnnouncement(message, attacker, target)
 	}
 }
 
-func (w *World) begin_combat(attacker Character, target Character, room Room) {
+func (w *World) begin_combat(attacker *Character, target *Character, room *Room) {
 	//run combat until someone dies or someone flees
-	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(&attacker) && room.ContainsCharacter(&target) {
+	room.MakeAnnouncement(fmt.Sprintf("%s attacked %s!", attacker.Name, target.Name), nil)
+	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(attacker) && room.ContainsCharacter(target) {
 		//establish round order
 		var order [2]*Character
 		if (attacker.attributeCheck("Dex") + roll_dice(20, 1)) > (target.attributeCheck("Dex") + roll_dice(20, 1)) {
-			order[0] = &attacker
-			order[1] = &target
+			order[0] = attacker
+			order[1] = target
 		}
 		//run combat round for everyone
 		//execute round. If the taret is not attacking someone, they automatically retaliate
-		w.combat_round(order[0], order[1], &room)
-		w.combat_round(order[1], order[0], &room)
+		w.combat_round(order[0], order[1], room)
+		w.combat_round(order[1], order[0], room)
+		room.MakeAnnouncement(fmt.Sprintf("%s and %s are fighting.", attacker.Name, target.Name), attacker, target)
 
 	}
 }
@@ -119,21 +137,21 @@ func (w *World) RunBot(bot *Character) {
 func createTestWorld(name string) *World {
 	var room1 = Room{
 		Description: "A grass field with heavy, impassible bushes in all directions except to the north.",
-		Characters:  make([]*Character, 0),
+		Characters:  make(map[string]*Character),
 		Items:       make([]Item, 0),
 		Exits:       make([]*RoomExit, 0),
 	}
 
 	var room2 = Room{
 		Description: "A grass field with heavy, impassible bushes to the east and west.\nThe field goes south, while there is a wooden shack to the north.",
-		Characters:  make([]*Character, 0),
+		Characters:  make(map[string]*Character),
 		Items:       make([]Item, 0),
 		Exits:       make([]*RoomExit, 0),
 	}
 
 	var room3 = Room{
 		Description: "A plain wooden shack. To the south you can see a grassy field.",
-		Characters:  make([]*Character, 0),
+		Characters:  make(map[string]*Character),
 		Items:       make([]Item, 0),
 		Exits:       make([]*RoomExit, 0),
 	}
