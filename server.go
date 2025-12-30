@@ -27,6 +27,16 @@ type OutgoingResponse struct {
 	Conn    net.Conn
 }
 
+func room_listener(conn net.Conn, announcements chan string) {
+	defer conn.Close()
+	for {
+		message := <-announcements
+		_, err := conn.Write([]byte(fmt.Sprintln(message)))
+		if err != nil {
+			fmt.Println(fmt.Sprintf("Error sending announcement: %v\n", err))
+		}
+	}
+}
 func handle_player(conn net.Conn) {
 	if tcpconn, ok := conn.(*net.TCPConn); ok {
 		tcpconn.SetKeepAlive(true)
@@ -51,34 +61,33 @@ func handle_player(conn net.Conn) {
 		if len(name) == 0 {
 			name = strings.Clone(split_command[0])
 		}
-		world = GetWorld()
+		world := GetWorld()
+		fmt.Printf("%s got received world\n", name)
 		var response = "What?"
 		var test = strings.Trim(split_command[1], "\n\t\r")
 		var tokens = strings.Split(test, " ")
-		for _, t := range tokens {
-			fmt.Printf("token: %s\n", t)
-		}
 		switch tokens[0] {
 		case "login":
 			response = fmt.Sprintf("You open your eyes. %s", world.MakeCharacter(name, world.Rooms[0]))
+			var p = world.getPlayer(name)
+			go room_listener(conn, p.IncomingMessage)
 		case "move":
 			var player = world.getPlayer(name)
-			fmt.Printf("Got player %s\n", player.Name)
 			if player != nil {
 				room := world.Locations[player.Name]
 				fmt.Printf("Got room %s\n", room.Description)
-				response = world.moveCharacter(player, room, tokens[1]) //missing direction token
+				response = world.moveCharacter(player, room, tokens[1])
 			} else {
 				response = fmt.Sprintf("Server Error: could not locate player %s", name)
 			}
 
 		}
-		fmt.Println(fmt.Sprintf("Response: %s", response))
 		//handle command
 		_, err = conn.Write([]byte(fmt.Sprintln(response)))
 		if err != nil {
 			fmt.Printf("Error sending response: %v\n", err)
 		}
+		fmt.Printf("Message %s sent\n", response)
 		if response == "log out" {
 			conn.Close()
 		}
