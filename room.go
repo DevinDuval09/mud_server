@@ -52,3 +52,35 @@ func (r *Room) MakeAnnouncement(message string, skips ...*Character) {
 		}
 	}
 }
+
+func (r *Room) GetDescription() string {
+	var format = "%s\nThere are exits to the %s\n\nPeople: [%s]\nItems[%s]\n"
+	var exits string
+	for _, exit := range r.Exits {
+		if exits == "" {
+			exits = exit.Direction
+		} else {
+			exits += fmt.Sprintf(",%s", exit.Direction)
+		}
+	}
+
+	var players string
+	for _, p := range r.Characters {
+		if players == "" {
+			players = p.Name
+		} else {
+			players += fmt.Sprintf(",%s", p.Name)
+		}
+	}
+	var items string
+
+	for _, item := range r.Items {
+		if items == "" {
+			items = item.Description
+		} else {
+			items += fmt.Sprintf(",%s", item.Description)
+		}
+	}
+
+	return fmt.Sprintf(format, r.Description, exits, players, items)
+}

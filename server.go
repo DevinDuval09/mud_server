@@ -31,7 +31,7 @@ func room_listener(conn net.Conn, announcements chan string) {
 	defer conn.Close()
 	for {
 		message := <-announcements
-		_, err := conn.Write([]byte(fmt.Sprintln(message)))
+		_, err := conn.Write([]byte(AppendMessage(message)))
 		if err != nil {
 			fmt.Println(fmt.Sprintf("Error sending announcement: %v\n", err))
 		}
@@ -46,13 +46,13 @@ func handle_player(conn net.Conn) {
 	var name string
 	var player_active = true
 	for player_active {
-		command, err := reader.ReadString('\n')
+		command, err := reader.ReadString(END_OF_MESSAGE)
 		if err != nil {
 			fmt.Println("Server error reading command")
 			fmt.Println(err)
 			return
 		}
-		command = strings.Trim(command, "\n\t\r")
+		command = strings.Trim(command, "\n\t\r~")
 		if len(command) < 1 {
 			continue
 		}
@@ -71,6 +71,7 @@ func handle_player(conn net.Conn) {
 			response = fmt.Sprintf("You open your eyes. %s", world.MakeCharacter(name, world.Rooms[0]))
 			var p = world.getPlayer(name)
 			go room_listener(conn, p.IncomingMessage)
+			world.Rooms[0].MakeAnnouncement(fmt.Sprintf("%s has appeared.", p.Name), p)
 		case "move":
 			var player = world.getPlayer(name)
 			if player != nil {
@@ -92,7 +93,9 @@ func handle_player(conn net.Conn) {
 
 		}
 		//handle command
-		_, err = conn.Write([]byte(fmt.Sprintln(response)))
+		fmt.Println("Sending response:")
+		fmt.Println(AppendMessage(response))
+		_, err = conn.Write([]byte(AppendMessage(response)))
 		if err != nil {
 			fmt.Printf("Error sending response: %v\n", err)
 		}

@@ -5,6 +5,13 @@ import (
 	"os"
 )
 
+const END_OF_MESSAGE = '~'
+
+func AppendMessage(message string) string {
+	//prepare a message for sending by appending the END_OF_MESSAGE constant
+	return fmt.Sprintf("%s%c", message, END_OF_MESSAGE)
+}
+
 func main() {
 	fmt.Println("Main")
 	switch os.Args[1] {

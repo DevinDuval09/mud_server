@@ -129,7 +129,7 @@ func (w *World) moveCharacter(c *Character, oldroom *Room, direction string) str
 		w.Locations[c.Name] = newroom
 		oldroom.MakeAnnouncement(fmt.Sprintf("%s left %s.", c.Name, direction), c)
 		newroom.MakeAnnouncement(fmt.Sprintf("%s has entered the room.", c.Name), c)
-		return newroom.Description
+		return newroom.GetDescription()
 	} else {
 		return fmt.Sprintf("You can't seem to find a way to get %s", direction)
 	}
@@ -188,4 +188,8 @@ func createTestWorld(name string) *World {
 		Locations: make(map[string]*Room),
 		Name:      name,
 	}
+}
+
+func FormatResponse(message string) {
+
 }
