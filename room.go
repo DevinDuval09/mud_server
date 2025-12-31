@@ -13,14 +13,9 @@ type Room struct {
 	Exits       []*RoomExit //TODO: make this into a map of direction:room ptr
 }
 
-func (r *Room) ContainsCharacter(c *Character) bool {
-	for _, character := range r.Characters {
-		if character.Name == c.Name {
-			return true
-		}
-	}
-
-	return false
+func (r *Room) ContainsCharacter(c string) bool {
+	_, ok := r.Characters[c]
+	return ok
 }
 
 func (r *Room) AddCharacter(c *Character) {
@@ -42,8 +37,10 @@ func (r *Room) AddExit(direction string, room *Room) {
 
 func (r *Room) MakeAnnouncement(message string, skips ...*Character) {
 	skip_map := make(map[string]*Character)
-	for _, ptr := range skips {
-		skip_map[ptr.Name] = ptr
+	if len(skips) > 0 {
+		for _, ptr := range skips {
+			skip_map[ptr.Name] = ptr
+		}
 	}
 	for _, player := range r.Characters {
 		_, ok := skip_map[player.Name]
