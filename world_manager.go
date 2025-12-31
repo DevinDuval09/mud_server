@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"time"
 )
 
 type World struct {
@@ -16,32 +17,43 @@ type World struct {
 
 func (w *World) combat_round(attacker *Character, target *Character, room *Room) {
 	//Run a single combat round.
-
+	fmt.Printf("Running combat round: %s attacking %s\n", attacker.Name, target.Name)
 	//get AC
 	var ac = target.getAC()
-
+	fmt.Println("Got AC")
 	//get attack roll
-	var weapon = &attacker.Weapons[0]
+	var weapon = &Item{}
+	if len(attacker.Weapons) > 0 {
+		weapon = &attacker.Weapons[0]
+	}
 	var attack_bonus = attacker.attackBonus(weapon)
-
 	//check for commands
 
 	//if successful apply damage
 	var attack_roll = roll_dice(20, 1)
 	var attack_value = attack_roll + attack_bonus
+	var damage int8 = 0
 	if (attack_value > ac || attack_roll == 20) && attack_roll != 1 {
 		var format = "%s hit %s for %d damage."
-		var damage = attacker.damageRoll(weapon)
+		damage = attacker.damageRoll(weapon)
 		if attack_roll == 20 {
+			fmt.Println("CRITICAL HIT")
 			format = "%s landed a critical hit on %s for %d damage!"
-			damage += attacker.damageRoll(weapon)
+			var crit = max(attacker.attributeCheck("Str"), 1)
+			if weapon != nil {
+				crit = (int8(weapon.DamageDiceType) * int8(weapon.DamageDiceQuantity))
+			}
+			damage += crit
+			fmt.Printf("combat_round damage: %d\n", damage)
 		}
+		fmt.Printf("%s hit for %d\n", attacker.Name, damage)
 		var message = fmt.Sprintf(format, attacker.Name, target.Name, damage)
 
 		target.Hp -= int16(damage)
 		attacker.IncomingMessage <- message
 		target.IncomingMessage <- message
 	} else {
+		fmt.Println("MISSED")
 		var message = fmt.Sprintf("%s managed to evade the attack of %s!", target.Name, attacker.Name)
 
 		attacker.IncomingMessage <- message
@@ -50,30 +62,40 @@ func (w *World) combat_round(attacker *Character, target *Character, room *Room)
 
 	//if target dies drop items into room
 	if target.Hp <= 0 {
-		w.addCorpse(target, room)
+		fmt.Printf("%s DIED\n", target.Name)
 		var message = fmt.Sprintf("%s has killed %s.", attacker.Name, target.Name)
 		attacker.IncomingMessage <- message
 		target.IncomingMessage <- message
+		w.addCorpse(target, room)
 		room.MakeAnnouncement(message, attacker, target)
 	}
 }
 
 func (w *World) begin_combat(attacker *Character, target *Character, room *Room) {
 	//run combat until someone dies or someone flees
-	room.MakeAnnouncement(fmt.Sprintf("%s attacked %s!", attacker.Name, target.Name), nil)
-	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(attacker) && room.ContainsCharacter(target) {
+	room.MakeAnnouncement(fmt.Sprintf("%s attacked %s!", attacker.Name, target.Name))
+	for attacker.Hp > 0 && target.Hp > 0 && room.ContainsCharacter(attacker.Name) && room.ContainsCharacter(target.Name) {
 		//establish round order
 		var order [2]*Character
 		if (attacker.attributeCheck("Dex") + roll_dice(20, 1)) > (target.attributeCheck("Dex") + roll_dice(20, 1)) {
 			order[0] = attacker
 			order[1] = target
+		} else {
+			order[0] = target
+			order[1] = attacker
 		}
 		//run combat round for everyone
 		//execute round. If the taret is not attacking someone, they automatically retaliate
 		w.combat_round(order[0], order[1], room)
+		if order[1].Hp < 0 {
+			break
+		}
 		w.combat_round(order[1], order[0], room)
+		if order[0].Hp < 0 {
+			break
+		}
 		room.MakeAnnouncement(fmt.Sprintf("%s and %s are fighting.", attacker.Name, target.Name), attacker, target)
-
+		time.Sleep(1 * time.Second)
 	}
 }
 
