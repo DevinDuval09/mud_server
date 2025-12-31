@@ -80,6 +80,15 @@ func handle_player(conn net.Conn) {
 			} else {
 				response = fmt.Sprintf("Server Error: could not locate player %s", name)
 			}
+		case "attack":
+			var player = world.getPlayer(name)
+			var room = world.Locations[player.Name]
+			//make sure the target is in the room
+			if room.ContainsCharacter(tokens[1]) {
+				world.begin_combat(player, world.getPlayer(tokens[1]), room)
+			} else {
+				player.IncomingMessage <- fmt.Sprintf("There is no one named %s in this room.", tokens[1])
+			}
 
 		}
 		//handle command
