@@ -1,7 +1,5 @@
 package main
 
-import "fmt"
-
 type Character struct {
 	Name            string
 	Description     string
@@ -24,7 +22,7 @@ type Character struct {
 	IncomingMessage chan string
 }
 
-func (c Character) getInventoryBuffs() map[string]int8 {
+func (c *Character) getInventoryBuffs() map[string]int8 {
 	buffs := make(map[string]int8)
 
 	for _, i := range c.Inventory {
@@ -44,7 +42,7 @@ func (c Character) getInventoryBuffs() map[string]int8 {
 
 }
 
-func (c Character) getEquipmentBuffs() map[string]int8 {
+func (c *Character) getEquipmentBuffs() map[string]int8 {
 	buffs := make(map[string]int8)
 
 	for _, i := range c.Equipment {
@@ -62,7 +60,7 @@ func (c Character) getEquipmentBuffs() map[string]int8 {
 
 }
 
-func (c Character) getActiveBuffs() map[string]int8 {
+func (c *Character) getActiveBuffs() map[string]int8 {
 	buffs := make(map[string]int8)
 
 	for _, i := range c.Buffs {
@@ -77,7 +75,7 @@ func (c Character) getActiveBuffs() map[string]int8 {
 	return buffs
 }
 
-func (c Character) getBuffs() map[string]int8 {
+func (c *Character) getBuffs() map[string]int8 {
 	buffs := make(map[string]int8)
 	var i_buffs = c.getInventoryBuffs()
 	var e_buffs = c.getEquipmentBuffs()
@@ -107,38 +105,52 @@ func (c Character) getBuffs() map[string]int8 {
 
 	return buffs
 }
-
-func (c Character) getAC() int8 {
+func CalcAttrBonus(value int8) int8 {
+	return (value - 10) / 2
+}
+func (c *Character) getAC() int8 {
 	//get all the buffs
 	var buffs = c.getBuffs() //buffs from inventory
-	var dex = c.Dex + buffs["Dex"]
+	ac_bonus, ok := buffs["Ac"]
+	if !ok {
+		ac_bonus = 0
+	}
+	dex_bonus, ok := buffs["Dex"]
+	if !ok {
+		dex_bonus = 0
+	}
+	var dex = dex_bonus + c.Dex
 	//base AC is dex modifier
-	return ((dex - 10) / 2) + buffs["Ac"]
-
+	var ac = CalcAttrBonus(dex) + ac_bonus
+	return ac
 }
 
-func (c Character) attributeCheck(attr string) int8 {
+func (c *Character) attributeCheck(attr string) int8 {
 	var buffs = c.getBuffs()
+	bonus, ok := buffs[attr]
+	if !ok {
+		bonus = 0
+	}
 
 	switch attr {
 	case "Str":
-		return c.Str + buffs[attr]
+		return CalcAttrBonus(c.Str) + bonus
 	case "Dex":
-		return c.Dex + buffs[attr]
+		return CalcAttrBonus(c.Dex) + bonus
 	case "Con":
-		return c.Con + buffs[attr]
+		return CalcAttrBonus(c.Con) + bonus
 	case "Cha":
-		return c.Cha + buffs[attr]
+		return CalcAttrBonus(c.Cha) + bonus
 	case "Int":
-		return c.Cha + buffs[attr]
+		return CalcAttrBonus(c.Int) + bonus
 	case "Wis":
-		return c.Wis + buffs[attr]
+		return CalcAttrBonus(c.Wis) + bonus
 	default:
-		return 0
+		return bonus
 	}
 }
 
-func (c Character) skillCheck(skill string) int8 {
+func (c *Character) skillCheck(skill string) int8 {
 	v, exists := c.Skills[skill]
 
 	if exists {
@@ -148,8 +160,8 @@ func (c Character) skillCheck(skill string) int8 {
 	}
 }
 
-func (c Character) attackBonus(weapon *Item) int8 {
-	if weapon != nil {
+func (c *Character) attackBonus(weapon *Item) int8 {
+	if weapon.Attribute != "" {
 		var skill = c.skillCheck(weapon.Skill)
 		var ability = c.attributeCheck(weapon.Attribute)
 		return skill + ability
@@ -158,11 +170,17 @@ func (c Character) attackBonus(weapon *Item) int8 {
 	}
 }
 
-func (c Character) damageRoll(weapon *Item) int8 {
-	var weapon_damage = roll_dice(weapon.DamageDiceType, weapon.DamageDiceQuantity)
-	var character_damage = c.attributeCheck(weapon.Attribute)
+func (c *Character) damageRoll(weapon *Item) int8 {
+	if weapon.Attribute != "" {
+		var weapon_damage = roll_dice(weapon.DamageDiceType, weapon.DamageDiceQuantity)
+		var character_damage = c.attributeCheck(weapon.Attribute)
 
-	return weapon_damage + character_damage
+		return weapon_damage + character_damage
+	} else {
+		//default unarmed
+		var str_bonus = c.attributeCheck("Str")
+		return max(str_bonus, 1)
+	}
 }
 
 func roll_stats() int8 {
@@ -178,7 +196,6 @@ func roll_stats() int8 {
 		}
 		rolls += 1
 	}
-	fmt.Println(fmt.Sprintf("Returning total %d", total))
 
 	return total
 }
